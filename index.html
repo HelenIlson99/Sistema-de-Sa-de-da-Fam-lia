@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Protótipo de gestão territorial e cadastro de imóveis.">
+  <title>Sistema de Saúde da Família</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="data/geo-data.js"></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Início">
+        <span class="brand-mark"><i data-lucide="heart-handshake"></i></span>
+        <span><strong>Saúde da Família</strong><small>Gestão territorial</small></span>
+      </a>
+
+      <nav class="main-nav" aria-label="Menu principal">
+        <button class="nav-item active" data-section="inicio"><i data-lucide="house"></i> Início</button>
+        <button class="nav-item" data-section="mapa"><i data-lucide="map"></i> Mapa</button>
+        <button class="nav-item" data-section="cadastros"><i data-lucide="clipboard-list"></i> Cadastros</button>
+        <button class="nav-item" data-section="relatorios"><i data-lucide="chart-no-axes-column"></i> Relatórios</button>
+        <button class="nav-item" data-section="configuracoes"><i data-lucide="settings"></i> Configurações</button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="municipality-seal"><i data-lucide="landmark"></i></div>
+        <strong>Prefeitura Municipal</strong>
+        <span>Nossa Senhora das Dores - SE</span>
+        <small>Cuidando de nossa gente.</small>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">PREFEITURA MUNICIPAL</p>
+          <h1>Sistema de Saúde da Família</h1>
+          <p class="subtitle">Nossa Senhora das Dores - Sergipe</p>
+        </div>
+        <div class="user-area">
+          <div class="avatar"><i data-lucide="user-round"></i></div>
+          <div class="user-copy"><strong>Usuário de demonstração</strong><span>Agente comunitário</span></div>
+          <button class="icon-button" id="btn-sair" title="Sair"><i data-lucide="log-out"></i></button>
+        </div>
+      </header>
+
+      <section class="content-area" id="inicio">
+        <div class="toolbar">
+          
+          <label class="select-wrap">
+            <i data-lucide="map-pin"></i>
+            <select id="filtro-esf" aria-label="Selecionar ESF"></select>
+          </label>
+          <label class="select-wrap">
+            <i data-lucide="map"></i>
+            <select id="filtro-micro" aria-label="Selecionar microárea"></select>
+          </label>
+          <button class="button button-light" id="btn-limpar"><i data-lucide="rotate-ccw"></i> Limpar</button>
+          <button class="button button-light" id="btn-importar" title="Importar camada do QGIS (GeoJSON)"><i data-lucide="layers"></i> Importar camada</button>
+          <button class="button button-light" id="btn-camadas-originais" title="Voltar às camadas originais"><i data-lucide="rotate-ccw"></i> Camadas originais</button>
+          <input type="file" id="arquivo-camada" accept=".geojson,.json,application/geo+json,application/json" hidden>
+          <button class="button button-light" id="btn-backup" title="Baixar uma cópia dos dados"><i data-lucide="download"></i> Backup</button>
+          <button class="button button-light" id="btn-restaurar" title="Restaurar a partir de um arquivo de backup"><i data-lucide="upload"></i> Restaurar</button>
+          <input type="file" id="arquivo-backup" accept=".json,application/json" hidden>
+
+        </div>
+
+        <div class="dashboard-grid">
+          <section class="panel territory-panel">
+            <div class="panel-heading"><i data-lucide="network"></i><h2>Estrutura territorial</h2></div>
+            <div class="panel-body">
+              <div class="tree-root"><i data-lucide="map-pin"></i><strong>Município: Nossa Senhora das Dores</strong></div>
+              <div id="arvore-territorial" class="territory-tree"></div>
+            </div>
+          </section>
+
+          <section class="panel map-panel" id="mapa">
+            <div class="panel-heading"><i data-lucide="map"></i><h2>Mapa da área</h2><span class="panel-heading-note">Dados do QGIS</span></div>
+            <div class="map-wrap">
+              <div id="mapa-leaflet" aria-label="Mapa da área selecionada"></div>
+              <div class="map-legend"><span><b class="legend-area"></b> Microárea selecionada</span><span><b class="legend-micro"></b> Outras microáreas</span><span><b class="legend-esf"></b> Limite da ESF</span><span><b class="legend-home"></b> Imóveis cadastrados</span></div>
+              <div class="map-status" id="map-status">Carregando mapa...</div>
+            </div>
+          </section>
+
+          <section class="panel properties-panel">
+            <div class="panel-heading">
+              <i data-lucide="house"></i><h2 id="titulo-imoveis">Imóveis da Rua do Campo</h2>
+              <span class="heading-count" id="contador-imoveis">0 imóveis</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Nº</th><th>Tipo</th><th>Endereço</th><th>Moradores</th><th>Ações</th></tr></thead>
+                <tbody id="lista-imoveis"></tbody>
+              </table>
+              <div class="empty-state hidden" id="sem-imoveis">Nenhum imóvel encontrado nesta rua.</div>
+            </div>
+            <div class="table-footer"><span id="resumo-tabela">Mostrando imóveis cadastrados</span><div class="pager" id="paginacao"></div><button class="button button-primary button-small" id="btn-novo-imovel"><i data-lucide="plus"></i> Novo imóvel</button></div>
+          </section>
+
+          <section class="panel details-panel">
+            <div class="panel-heading"><i data-lucide="house"></i><h2>Detalhes do imóvel</h2><span class="status-pill">Demonstração</span></div>
+            <div class="details-content" id="detalhes-imovel">
+              <div class="details-empty"><i data-lucide="mouse-pointer-click"></i><strong>Selecione um imóvel</strong><span>Os dados do imóvel e seus moradores aparecerão aqui.</span></div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="secondary-section hidden" id="outra-secao">
+        <div class="panel section-placeholder">
+          <i data-lucide="construction"></i>
+          <h2 id="titulo-outra-secao">Área em preparação</h2>
+          <p>Esta parte será desenvolvida nas próximas etapas do projeto.</p>
+          <button class="button button-primary" id="voltar-inicio">Voltar ao início</button>
+        </div>
+      </section>
+      <footer class="page-footer">Protótipo inicial • Dados fictícios para demonstração • Não utilizar com dados reais de moradores</footer>
+    </main>
+  </div>
+
+  <dialog id="modal-imovel" class="modal">
+    <form id="form-imovel" method="dialog">
+      <div class="modal-heading"><div><p class="eyebrow">CADASTRO TERRITORIAL</p><h2 id="titulo-modal">Novo imóvel</h2></div><button type="button" class="icon-button" data-fechar-modal><i data-lucide="x"></i></button></div>
+      <input type="hidden" id="imovel-id">
+      <label>Rua ou localidade<input id="imovel-rua" list="lista-ruas" required autocomplete="off" placeholder="Escolha da lista ou digite uma rua nova"><datalist id="lista-ruas"></datalist></label>
+      <label>Endereço completo<input id="imovel-endereco" required placeholder="Ex.: Rua das Flores, nº 125"></label>
+      <div class="form-row">
+        <label>Tipo de imóvel<select id="imovel-tipo" required><option>Residencial</option><option>Comercial</option><option>Misto</option><option>Terreno</option><option>Desocupado</option></select></label>
+        <label>Nome do estabelecimento <small>(quando aplicável)</small><input id="imovel-estabelecimento" placeholder="Nome do comércio"></label>
+      </div>
+      <input type="hidden" id="imovel-lat"><input type="hidden" id="imovel-lng">
+      <div class="local-row"><div><strong>Localização no mapa</strong><small id="imovel-local">Não marcada</small></div><button type="button" class="button button-light button-small" id="btn-marcar-local"><i data-lucide="map-pin"></i> Marcar no mapa</button></div>
+      <div class="modal-actions"><button type="button" class="button button-light" data-fechar-modal>Cancelar</button><button class="button button-primary" type="submit">Salvar imóvel</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="modal-morador" class="modal">
+    <form id="form-morador" method="dialog">
+      <div class="modal-heading"><div><p class="eyebrow">CADASTRO DE MORADOR</p><h2>Adicionar morador</h2></div><button type="button" class="icon-button" data-fechar-modal><i data-lucide="x"></i></button></div>
+      <input type="hidden" id="morador-imovel-id">
+      <p class="form-context" id="morador-contexto"></p>
+      <label>Nome completo<input id="morador-nome" required maxlength="120" placeholder="Digite o nome completo"></label>
+      <div class="modal-actions"><button type="button" class="button button-light" data-fechar-modal>Cancelar</button><button class="button button-primary" type="submit">Adicionar morador</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
